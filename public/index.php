@@ -255,6 +255,10 @@ if (!isset($settingsIndex['enable_debt_module']) || $settingsIndex['enable_debt_
 // API Status
 $router->get('/api/status', [new \App\Controllers\StatusController(), 'check']);
 
+// Public Online Storefront API (read-only live catalog for external store / portfolio)
+$storeApiController = new \App\Controllers\StoreApiController();
+$router->get('/api/store/items', [$storeApiController, 'items']);
+
 // Cloud Sync Receivers
 $syncController = new \App\Controllers\SyncController();
 $router->post('/api/sync/receive', [$syncController, 'receiveDatabase']);
