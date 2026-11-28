@@ -252,7 +252,7 @@ class ItemController
                 }
             }
             $components = $itemModel->getBundleComponents($id);
-            $allItems = $itemModel->getAll();
+            $allItems = $itemModel->getAll(null, 0, null, false, 'name', 'ASC');
             require __DIR__ . '/../../views/items/edit_bundle.php';
             return;
         }
@@ -447,7 +447,7 @@ class ItemController
             }
             catch (\Exception $e) {
                 $error = $e->getMessage();
-                $items = $itemModel->getAll();
+                $items = $itemModel->getAll(null, 0, null, false, 'name', 'ASC');
                 require __DIR__ . '/../../views/items/create_bundle.php';
                 return;
             }
@@ -465,7 +465,7 @@ class ItemController
             }
         }
 
-        $items = $itemModel->getAll();
+        $items = $itemModel->getAll(null, 0, null, false, 'name', 'ASC');
         require __DIR__ . '/../../views/items/create_bundle.php';
     }
 

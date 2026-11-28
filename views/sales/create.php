@@ -259,7 +259,8 @@ ob_start();
                             <?php foreach ($items as $item): ?>
                                 <div class="list-group-item list-group-item-action d-flex justify-content-between align-items-center item-row"
                                     data-id="<?= $item['id'] ?>" data-name="<?= e($item['name']) ?>"
-                                    data-price="<?= $item['price'] ?>" data-stock="<?= $item['quantity'] ?>">
+                                    data-price="<?= $item['price'] ?>" data-stock="<?= $item['quantity'] ?>"
+                                    data-type="<?= e($item['type'] ?? 'standard') ?>">
                                     <div class="d-flex align-items-center">
                                         <?php if (!empty($item['image_path'])): ?>
                                             <img src="<?= BASE_URL ?>/<?php echo $item['image_path']; ?>" alt="Item"
@@ -267,11 +268,16 @@ ob_start();
                                         <?php else: ?>
                                             <div class="me-3 bg-light d-flex align-items-center justify-content-center text-muted"
                                                 style="width: 48px; height: 48px; border-radius: 12px; border: 1px solid #e3e3e3;">
-                                                <span class="material-symbols-outlined">image</span>
+                                                <span class="material-symbols-outlined"><?= ($item['type'] ?? '') === 'bundle' ? 'inventory_2' : 'image' ?></span>
                                             </div>
                                         <?php endif; ?>
                                         <div>
-                                            <div class="fw-medium text-dark" style="font-size: 15px;"><?= e($item['name']) ?></div>
+                                            <div class="fw-medium text-dark d-flex align-items-center gap-1 flex-wrap" style="font-size: 15px;">
+                                                <span><?= e($item['name']) ?></span>
+                                                <?php if (($item['type'] ?? '') === 'bundle'): ?>
+                                                    <span class="badge" style="background: #fef7e0; color: #b06000; border: 1px solid #fce8b2; font-size: 10px; font-weight: 600; border-radius: 8px; padding: 2px 6px;">Bundle</span>
+                                                <?php endif; ?>
+                                            </div>
                                             <div class="text-muted d-flex gap-2 mt-1" style="font-size: 12px;">
                                                 <span><?= e($item['sku']) ?></span>
                                                 <span>•</span>
@@ -587,11 +593,84 @@ ob_start();
     </div>
 </div>
 
+<!-- Customize / Unpack Bundle Modal -->
+<div class="modal fade material-modal" id="bundleCustomizeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-bottom px-4 py-3" style="background: #f8f9fa; border-radius: 28px 28px 0 0;">
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="material-symbols-outlined text-warning">inventory_2</span>
+                        <h5 class="mb-0 fw-medium" id="bundleModalTitle" style="color: #1f1f1f;">Bundle Options</h5>
+                    </div>
+                    <small class="text-muted" id="bundleModalSubtitle">Uncheck any items the customer does not want — the bundle recipe will not be modified.</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <!-- Full Pre-Packed Bundle Quick Action -->
+                <div id="bundleFullPackBox" class="p-3 mb-3 rounded-4 d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: #e8f0fe; border: 1px solid #d2e3fc;">
+                    <div>
+                        <div class="fw-medium text-primary" style="font-size: 14px;">Sell Full Pre-Packed Bundle</div>
+                        <div class="text-muted" style="font-size: 12px;" id="bundleFullPackMeta">Available stock: 1 • Price: ₵0.00</div>
+                    </div>
+                    <button type="button" class="btn btn-ok" id="btnAddFullBundle" style="padding: 8px 18px; font-size: 13px;">
+                        Add Full Bundle
+                    </button>
+                </div>
+
+                <!-- Customize Individual Components -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div class="position-relative flex-grow-1" style="min-width: 200px;">
+                        <span class="material-symbols-outlined position-absolute text-muted" style="left: 12px; top: 50%; transform: translateY(-50%); font-size: 18px;">search</span>
+                        <input type="text" id="bundleCompSearch" class="google-input w-100" placeholder="Search component to uncheck or adjust..." style="padding: 8px 12px 8px 38px; border-radius: 20px;">
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="btnSelectAllBundleComps">Select All</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="btnUncheckAllBundleComps">Uncheck All</button>
+                    </div>
+                </div>
+
+                <div class="rounded-3 border" style="max-height: 360px; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 14px;">
+                        <thead class="sticky-top bg-light">
+                            <tr>
+                                <th style="width: 42px;" class="text-center">Pick</th>
+                                <th>Component Item</th>
+                                <th style="width: 95px;" class="text-center">Qty</th>
+                                <th style="width: 110px;" class="text-center">Stock</th>
+                                <th style="width: 110px;" class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bundleComponentsBody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer border-top px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: #f8f9fa; border-radius: 0 0 28px 28px;">
+                <div>
+                    <div class="text-muted" style="font-size: 12px;" id="bundleSelectedCount">0 of 0 items selected</div>
+                    <div class="fw-bold text-primary" style="font-size: 18px;" id="bundleSelectedTotal">₵0.00</div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-link btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-ok" id="btnAddSelectedComponents" style="background-color: #137333;">
+                        Add Selected Items to Cart
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 
 <script>
     const CSRF_TOKEN = '<?= csrf_token() ?>';
     const items = <?php echo json_encode($items); ?>;
+    const bundleComponentsMap = <?php echo json_encode($bundleComponentsMap ?? []); ?>;
     const cart = [];
+    let activeBundle = null;
 
     // Utility function for showing errors beautifully
     function showPosError(message, title = 'Action Required') {
@@ -640,6 +719,7 @@ ob_start();
 
         // Auto-focus barcode input when clicking anywhere outside of other inputs
         document.addEventListener('click', function (e) {
+            if (document.querySelector('.modal.show')) return;
             if (!['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'A', 'LABEL'].includes(e.target.tagName)) {
                 barcodeInput.focus();
             }
@@ -647,6 +727,7 @@ ob_start();
     } else if (globalSearch) {
         // Auto-focus search input when clicking anywhere outside if barcode disabled
         document.addEventListener('click', function (e) {
+            if (document.querySelector('.modal.show')) return;
             if (!['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'A', 'LABEL'].includes(e.target.tagName)) {
                 globalSearch.focus();
             }
@@ -659,7 +740,11 @@ ob_start();
             .then(data => {
                 if (data.success) {
                     const item = data.item;
-                    addItemToCart(item.id, item.name, parseFloat(item.price), parseFloat(item.quantity));
+                    if (item.type === 'bundle' && bundleComponentsMap[item.id]) {
+                        openBundleCustomizeModal(item.id, item.name, parseFloat(item.price), parseFloat(item.quantity));
+                    } else {
+                        addItemToCart(item.id, item.name, parseFloat(item.price), parseFloat(item.quantity));
+                    }
                 } else {
                     showPosError('Item not found for SKU: ' + sku, 'Barcode Error');
                 }
@@ -670,7 +755,7 @@ ob_start();
             });
     }
 
-    function addItemToCart(id, name, price, stock) {
+    function addItemToCart(id, name, price, stock, qtyToAdd = 1) {
         if (stock <= 0) {
             const oosModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('outOfStockModal'));
             oosModal.show();
@@ -679,29 +764,222 @@ ob_start();
 
         const existing = cart.find(i => i.id == id);
         if (existing) {
-            if (existing.quantity >= stock) {
+            if (existing.quantity + qtyToAdd > stock) {
                 document.getElementById('maxStockModalText').textContent = 'You have reached the maximum available stock (' + stock + ') for this item.';
                 const msModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('maxStockModal'));
                 msModal.show();
                 return;
             }
-            existing.quantity++;
+            existing.quantity += qtyToAdd;
         } else {
-            cart.push({ id, name, price, quantity: 1, max: stock });
+            const safeQty = Math.min(qtyToAdd, stock);
+            cart.push({ id, name, price, quantity: safeQty, max: stock });
         }
         renderCart();
     }
+
+    function escapeHtmlPos(str) {
+        const div = document.createElement('div');
+        div.textContent = str ?? '';
+        return div.innerHTML;
+    }
+
+    function updateBundleModalSummary() {
+        const rows = document.querySelectorAll('#bundleComponentsBody tr.bundle-comp-row');
+        let selectedCount = 0;
+        let totalCount = rows.length;
+        let selectedTotal = 0;
+
+        rows.forEach(row => {
+            const cb = row.querySelector('.bundle-comp-check');
+            const qtyInput = row.querySelector('.bundle-comp-qty');
+            const subtotalCell = row.querySelector('.bundle-comp-subtotal');
+            const price = parseFloat(row.dataset.price) || 0;
+            const max = parseInt(row.dataset.max) || 0;
+
+            let qty = parseInt(qtyInput.value) || 1;
+            if (qty < 1) qty = 1;
+            if (max > 0 && qty > max) qty = max;
+            qtyInput.value = qty;
+
+            const lineTotal = price * qty;
+            subtotalCell.textContent = '₵' + lineTotal.toFixed(2);
+
+            if (cb && cb.checked && !cb.disabled) {
+                selectedCount++;
+                selectedTotal += lineTotal;
+                row.classList.remove('table-light', 'text-muted');
+            } else {
+                row.classList.add('table-light', 'text-muted');
+            }
+        });
+
+        document.getElementById('bundleSelectedCount').textContent = `${selectedCount} of ${totalCount} items selected`;
+        document.getElementById('bundleSelectedTotal').textContent = '₵' + selectedTotal.toFixed(2);
+        document.getElementById('btnAddSelectedComponents').disabled = (selectedCount === 0);
+    }
+
+    function openBundleCustomizeModal(bundleId, bundleName, bundlePrice, bundleStock) {
+        activeBundle = { id: bundleId, name: bundleName, price: bundlePrice, stock: bundleStock };
+        const components = bundleComponentsMap[bundleId] || [];
+
+        document.getElementById('bundleModalTitle').textContent = bundleName;
+        document.getElementById('bundleCompSearch').value = '';
+
+        const fullPackBox = document.getElementById('bundleFullPackBox');
+        const fullPackMeta = document.getElementById('bundleFullPackMeta');
+        const btnAddFull = document.getElementById('btnAddFullBundle');
+
+        if (bundleStock > 0) {
+            fullPackBox.style.background = '#e8f0fe';
+            fullPackBox.style.borderColor = '#d2e3fc';
+            fullPackMeta.textContent = `Pre-packed stock: ${bundleStock} • Full Bundle Price: ₵${bundlePrice.toFixed(2)}`;
+            btnAddFull.classList.remove('d-none');
+        } else {
+            fullPackBox.style.background = '#f8f9fa';
+            fullPackBox.style.borderColor = '#e3e3e3';
+            fullPackMeta.textContent = `Pre-packed stock is 0 — pick the items the customer wants below to sell directly from loose stock.`;
+            btnAddFull.classList.add('d-none');
+        }
+
+        const tbody = document.getElementById('bundleComponentsBody');
+        tbody.innerHTML = '';
+
+        if (components.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No components found for this bundle.</td></tr>';
+        } else {
+            components.forEach(comp => {
+                const inCart = cart.find(c => c.id == comp.id);
+                const alreadyInCartQty = inCart ? inCart.quantity : 0;
+                const remainingStock = Math.max(0, comp.stock - alreadyInCartQty);
+                const isOos = remainingStock <= 0;
+                const defaultQty = isOos ? comp.bundle_qty : Math.min(comp.bundle_qty, remainingStock);
+
+                let stockBadge = `<span class="badge bg-success-subtle text-success border border-success-subtle">${remainingStock} avail</span>`;
+                if (isOos) {
+                    stockBadge = `<span class="badge bg-danger-subtle text-danger border border-danger-subtle">Out of stock</span>`;
+                } else if (remainingStock < comp.bundle_qty) {
+                    stockBadge = `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">${remainingStock} / ${comp.bundle_qty}</span>`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = 'bundle-comp-row';
+                tr.dataset.id = comp.id;
+                tr.dataset.name = comp.name;
+                tr.dataset.price = comp.price;
+                tr.dataset.stock = comp.stock;
+                tr.dataset.max = remainingStock;
+                tr.dataset.search = (comp.name + ' ' + (comp.sku || '')).toLowerCase();
+
+                tr.innerHTML = `
+                    <td class="text-center">
+                        <input type="checkbox" class="form-check-input bundle-comp-check" ${isOos ? 'disabled' : 'checked'} style="cursor: pointer; width: 18px; height: 18px;">
+                    </td>
+                    <td>
+                        <div class="fw-medium">${escapeHtmlPos(comp.name)}</div>
+                        <div class="text-muted" style="font-size: 11px;">${escapeHtmlPos(comp.sku || '')} • ₵${comp.price.toFixed(2)} each</div>
+                    </td>
+                    <td class="text-center">
+                        <input type="number" class="form-control form-control-sm text-center bundle-comp-qty" min="1" max="${Math.max(1, remainingStock)}" value="${defaultQty}" ${isOos ? 'disabled' : ''} style="width: 70px; margin: 0 auto;">
+                    </td>
+                    <td class="text-center">${stockBadge}</td>
+                    <td class="text-end fw-medium bundle-comp-subtotal">₵${(comp.price * defaultQty).toFixed(2)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        updateBundleModalSummary();
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('bundleCustomizeModal'));
+        modal.show();
+    }
+
+    document.getElementById('bundleComponentsBody').addEventListener('change', function (e) {
+        if (e.target.classList.contains('bundle-comp-check') || e.target.classList.contains('bundle-comp-qty')) {
+            updateBundleModalSummary();
+        }
+    });
+
+    document.getElementById('bundleCompSearch').addEventListener('input', function (e) {
+        const term = e.target.value.toLowerCase().trim();
+        document.querySelectorAll('#bundleComponentsBody tr.bundle-comp-row').forEach(row => {
+            row.style.display = (!term || row.dataset.search.includes(term)) ? '' : 'none';
+        });
+    });
+
+    document.getElementById('btnSelectAllBundleComps').addEventListener('click', function () {
+        document.querySelectorAll('#bundleComponentsBody tr.bundle-comp-row').forEach(row => {
+            if (row.style.display !== 'none') {
+                const cb = row.querySelector('.bundle-comp-check');
+                if (cb && !cb.disabled) cb.checked = true;
+            }
+        });
+        updateBundleModalSummary();
+    });
+
+    document.getElementById('btnUncheckAllBundleComps').addEventListener('click', function () {
+        document.querySelectorAll('#bundleComponentsBody tr.bundle-comp-row').forEach(row => {
+            if (row.style.display !== 'none') {
+                const cb = row.querySelector('.bundle-comp-check');
+                if (cb && !cb.disabled) cb.checked = false;
+            }
+        });
+        updateBundleModalSummary();
+    });
+
+    document.getElementById('btnAddFullBundle').addEventListener('click', function () {
+        if (!activeBundle) return;
+        const modal = bootstrap.Modal.getInstance(document.getElementById('bundleCustomizeModal'));
+        if (modal) modal.hide();
+        addItemToCart(activeBundle.id, activeBundle.name, activeBundle.price, activeBundle.stock, 1);
+    });
+
+    document.getElementById('btnAddSelectedComponents').addEventListener('click', function () {
+        const rows = document.querySelectorAll('#bundleComponentsBody tr.bundle-comp-row');
+        let addedAny = false;
+
+        rows.forEach(row => {
+            const cb = row.querySelector('.bundle-comp-check');
+            if (!cb || !cb.checked || cb.disabled) return;
+
+            const id = row.dataset.id;
+            const name = row.dataset.name;
+            const price = parseFloat(row.dataset.price);
+            const stock = parseInt(row.dataset.stock);
+            const qty = Math.max(1, parseInt(row.querySelector('.bundle-comp-qty').value) || 1);
+
+            const existing = cart.find(i => i.id == id);
+            if (existing) {
+                existing.quantity = Math.min(stock, existing.quantity + qty);
+            } else if (stock > 0) {
+                cart.push({ id, name, price, quantity: Math.min(stock, qty), max: stock });
+            }
+            addedAny = true;
+        });
+
+        if (addedAny) {
+            renderCart();
+        }
+        const modal = bootstrap.Modal.getInstance(document.getElementById('bundleCustomizeModal'));
+        if (modal) modal.hide();
+    });
 
     document.getElementById('itemList').addEventListener('click', function (e) {
         const btn = e.target.closest('.item-row');
         if (!btn) return;
 
-        addItemToCart(
-            btn.dataset.id,
-            btn.dataset.name,
-            parseFloat(btn.dataset.price),
-            parseFloat(btn.dataset.stock)
-        );
+        const id = btn.dataset.id;
+        const name = btn.dataset.name;
+        const price = parseFloat(btn.dataset.price);
+        const stock = parseFloat(btn.dataset.stock);
+        const type = btn.dataset.type || 'standard';
+
+        if (type === 'bundle' && bundleComponentsMap[id]) {
+            openBundleCustomizeModal(id, name, price, stock);
+            return;
+        }
+
+        addItemToCart(id, name, price, stock);
     });
 
     function renderCart() {

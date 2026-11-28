@@ -378,7 +378,7 @@ $isAdmin = ($_SESSION['role'] === 'admin');
                     <div class="google-card h-100">
                         <div class="google-card-header">
                             <span class="material-symbols-outlined text-primary">calendar_month</span>
-                            Monthly Overview (<?php echo date('F Y', strtotime('last month')); ?>)
+                            Monthly Overview (<?php echo $lastMonthLabel; ?>)
                         </div>
                         <table class="table-google mt-2">
                             <tbody>
@@ -394,14 +394,20 @@ $isAdmin = ($_SESSION['role'] === 'admin');
                                         ₵<?php echo format_large_number($lastMonthStats['total']); ?></td>
                                 </tr>
                                 <tr>
-                                    <td style="padding-left: 0;">Monthly Cash Collected</td>
+                                    <td style="padding-left: 0;">
+                                        Monthly Cash Collected (Net)
+                                        <div class="text-muted" style="font-size: 11px;">Actual payments received in <?php echo $lastMonthLabel; ?>, net of refunds</div>
+                                    </td>
                                     <td class="text-end fw-medium text-success" style="padding-right: 0;">
                                         ₵<?php echo format_large_number($lastMonthStats['collected']); ?></td>
                                 </tr>
                                 <tr>
-                                    <td style="padding-left: 0;">Monthly Balance Pending</td>
+                                    <td style="padding-left: 0;">
+                                        Monthly Balance Pending
+                                        <div class="text-muted" style="font-size: 11px;">Unpaid balance on <?php echo $lastMonthLabel; ?> invoices</div>
+                                    </td>
                                     <td class="text-end fw-medium text-danger" style="padding-right: 0;">
-                                        ₵<?php echo format_large_number($lastMonthStats['total'] - $lastMonthStats['collected']); ?>
+                                        ₵<?php echo format_large_number($lastMonthStats['balance_pending']); ?>
                                     </td>
                                 </tr>
                                 <?php if ($isAdmin): ?>
@@ -421,7 +427,7 @@ $isAdmin = ($_SESSION['role'] === 'admin');
                     <div class="google-card h-100" style="background-color: #f8fafd; border: 1px solid #d2e3fc;">
                         <div class="google-card-header" style="color: #174ea6;">
                             <span class="material-symbols-outlined" style="color: #1967d2;">calendar_month</span>
-                            Monthly Overview (<?php echo date('F Y'); ?>)
+                            Monthly Overview (<?php echo $thisMonthLabel; ?>)
                         </div>
                         <table class="table-google mt-2">
                             <tbody>
@@ -437,14 +443,20 @@ $isAdmin = ($_SESSION['role'] === 'admin');
                                         ₵<?php echo format_large_number($thisMonthStats['total']); ?></td>
                                 </tr>
                                 <tr>
-                                    <td style="padding-left: 0; border-color: #e8f0fe;">Monthly Cash Collected</td>
+                                    <td style="padding-left: 0; border-color: #e8f0fe;">
+                                        Monthly Cash Collected (Net)
+                                        <div class="text-muted" style="font-size: 11px;">Actual payments received in <?php echo $thisMonthLabel; ?>, net of refunds</div>
+                                    </td>
                                     <td class="text-end fw-medium text-success" style="padding-right: 0; border-color: #e8f0fe;">
                                         ₵<?php echo format_large_number($thisMonthStats['collected']); ?></td>
                                 </tr>
                                 <tr>
-                                    <td style="padding-left: 0; border-color: #e8f0fe;">Monthly Balance Pending</td>
+                                    <td style="padding-left: 0; border-color: #e8f0fe;">
+                                        Monthly Balance Pending
+                                        <div class="text-muted" style="font-size: 11px;">Unpaid balance on <?php echo $thisMonthLabel; ?> invoices</div>
+                                    </td>
                                     <td class="text-end fw-medium text-danger" style="padding-right: 0; border-color: #e8f0fe;">
-                                        ₵<?php echo format_large_number($thisMonthStats['total'] - $thisMonthStats['collected']); ?>
+                                        ₵<?php echo format_large_number($thisMonthStats['balance_pending']); ?>
                                     </td>
                                 </tr>
                                 <?php if ($isAdmin): ?>

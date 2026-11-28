@@ -144,6 +144,40 @@ class SaleController {
         
         $items = $itemModel->getAll();
         $customers = $customerModel->getAll(null, 0, null, 'name', 'ASC');
+
+        // Fetch bundle components for POS customization modal (sorted A-Z by component name)
+        $bundleComponentsMap = [];
+        try {
+            $stmtBc = $pdo->query("
+                SELECT
+                    ib.parent_item_id,
+                    ib.child_item_id AS id,
+                    SUM(ib.quantity) AS bundle_qty,
+                    c.name,
+                    c.sku,
+                    c.price,
+                    c.quantity AS stock
+                FROM item_bundles ib
+                JOIN items p ON ib.parent_item_id = p.id
+                JOIN items c ON ib.child_item_id = c.id
+                WHERE p.is_deleted = 0 AND c.is_deleted = 0
+                GROUP BY ib.parent_item_id, ib.child_item_id, c.name, c.sku, c.price, c.quantity
+                ORDER BY TRIM(c.name) ASC
+            ");
+            foreach ($stmtBc->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+                $pid = (int)$row['parent_item_id'];
+                $bundleComponentsMap[$pid][] = [
+                    'id' => (int)$row['id'],
+                    'name' => $row['name'],
+                    'sku' => $row['sku'],
+                    'price' => (float)$row['price'],
+                    'stock' => (int)$row['stock'],
+                    'bundle_qty' => (int)$row['bundle_qty']
+                ];
+            }
+        } catch (Exception $e) {
+            $bundleComponentsMap = [];
+        }
         
         require __DIR__ . '/../../views/sales/create.php';
     }

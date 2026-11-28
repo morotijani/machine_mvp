@@ -216,22 +216,61 @@ class ReportController
         // 9. Monthly Stats (This Month & Last Month)
         $thisMonthStart = date('Y-m-01 00:00:00');
         $thisMonthEnd = date('Y-m-t 23:59:59');
-        $lastMonthStart = date('Y-m-01 00:00:00', strtotime('last month'));
-        $lastMonthEnd = date('Y-m-t 23:59:59', strtotime('last month'));
+        $lastMonthTs = strtotime('first day of last month');
+        $lastMonthStart = date('Y-m-01 00:00:00', $lastMonthTs);
+        $lastMonthEnd = date('Y-m-t 23:59:59', $lastMonthTs);
+        $lastMonthLabel = date('F Y', $lastMonthTs);
+        $thisMonthLabel = date('F Y');
 
-        // Helper to get stats for a date range
-        $getMonthlyStats = function($start, $end) use ($pdo, $userFilter, $params, $isLimitedView) {
-            // Sales Stats
+        // Helper to get cash-flow-consistent stats for a monthly date range
+        $getMonthlyStats = function($start, $end) use ($pdo, $userFilter, $params, $isLimitedView, $settings) {
+            // 1. Invoiced Stats (based on sales created in this month)
             $sql = "SELECT
                 COUNT(id) as count,
-                SUM(total_amount) as total,
-                SUM(paid_amount) as collected
+                COALESCE(SUM(total_amount), 0) as total,
+                COALESCE(SUM(CASE WHEN total_amount > paid_amount THEN total_amount - paid_amount ELSE 0 END), 0) as balance_pending
                 FROM sales WHERE created_at BETWEEN :start AND :end AND voided = 0" . $userFilter;
             $stmt = $pdo->prepare($sql);
             $stmt->execute(array_merge(['start' => $start, 'end' => $end], $params));
-            $stats = $stmt->fetch();
+            $stats = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            // Realized Profit for that month
+            // 2. Actual Net Cash Collected during this month (by payment_date / refund date)
+            $sqlPayMonth = "SELECT COALESCE(SUM(p.amount), 0)
+                            FROM payments p
+                            JOIN sales s ON p.sale_id = s.id
+                            WHERE p.payment_date BETWEEN :start AND :end" . ($isLimitedView ? " AND p.recorded_by = :uid" : "");
+            $stmtPayMonth = $pdo->prepare($sqlPayMonth);
+            $stmtPayMonth->execute(array_merge(['start' => $start, 'end' => $end], $params));
+            $monthGrossPayments = (float)($stmtPayMonth->fetchColumn() ?: 0);
+
+            $sqlRetMonth = "SELECT COALESCE(SUM(cash_refunded), 0)
+                            FROM sale_returns
+                            WHERE created_at BETWEEN :start AND :end" . ($isLimitedView ? " AND recorded_by = :uid" : "");
+            $stmtRetMonth = $pdo->prepare($sqlRetMonth);
+            $stmtRetMonth->execute(array_merge(['start' => $start, 'end' => $end], $params));
+            $monthRefunds = (float)($stmtRetMonth->fetchColumn() ?: 0);
+
+            $sqlVoidMonth = "SELECT COALESCE(SUM(p.amount), 0)
+                             FROM payments p
+                             JOIN sales s ON p.sale_id = s.id
+                             WHERE s.voided = 1 AND s.voided_at BETWEEN :start AND :end" . ($isLimitedView ? " AND p.recorded_by = :uid" : "");
+            $stmtVoidMonth = $pdo->prepare($sqlVoidMonth);
+            $stmtVoidMonth->execute(array_merge(['start' => $start, 'end' => $end], $params));
+            $monthVoidedRefunds = (float)($stmtVoidMonth->fetchColumn() ?: 0);
+
+            $monthStandaloneRep = 0.0;
+            if (!isset($settings['enable_debt_module']) || $settings['enable_debt_module'] == 1) {
+                $sqlStandaloneMonth = "SELECT COALESCE(SUM(amount), 0)
+                                       FROM debt_repayments
+                                       WHERE payment_date BETWEEN :start AND :end" . ($isLimitedView ? " AND recorded_by = :uid" : "");
+                $stmtStandaloneMonth = $pdo->prepare($sqlStandaloneMonth);
+                $stmtStandaloneMonth->execute(array_merge(['start' => $start, 'end' => $end], $params));
+                $monthStandaloneRep = (float)($stmtStandaloneMonth->fetchColumn() ?: 0);
+            }
+
+            $stats['collected'] = $monthGrossPayments + $monthStandaloneRep - $monthRefunds - $monthVoidedRefunds;
+
+            // 3. Realized Gross Profit from Cash Collected during this month (same payment_date basis)
             $sqlProfit = "
                 SELECT SUM(
                     (LEAST(s.paid_amount, GREATEST(0, p_agg.total_paid - COALESCE(r_agg.total_refunded, 0))) / s.total_amount)
@@ -257,7 +296,7 @@ class ReportController
 
             $stmtProfit = $pdo->prepare($sqlProfit);
             $stmtProfit->execute(array_merge(['start' => $start, 'end' => $end, 'start_ret' => $start, 'end_ret' => $end], $params));
-            $stats['profit'] = $stmtProfit->fetchColumn() ?: 0;
+            $stats['profit'] = (float)($stmtProfit->fetchColumn() ?: 0);
 
             return $stats;
         };
