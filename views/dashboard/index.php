@@ -374,96 +374,142 @@ $isAdmin = ($_SESSION['role'] === 'admin');
 
             <?php if ($isAdmin): ?>
             <div class="row g-4 mb-4">
+                <?php
+                $monthlyCards = [
+                    [
+                        'label' => $lastMonthLabel,
+                        'stats' => $lastMonthStats,
+                        'cardStyle' => '',
+                        'headerStyle' => '',
+                        'iconStyle' => 'text-primary',
+                        'borderStyle' => '',
+                        'badgeClass' => 'bg-light'
+                    ],
+                    [
+                        'label' => $thisMonthLabel,
+                        'stats' => $thisMonthStats,
+                        'cardStyle' => 'background-color: #f8fafd; border: 1px solid #d2e3fc;',
+                        'headerStyle' => 'color: #174ea6;',
+                        'iconStyle' => '',
+                        'iconColor' => '#1967d2',
+                        'borderStyle' => 'border-color: #e8f0fe;',
+                        'badgeClass' => 'bg-white'
+                    ]
+                ];
+                foreach ($monthlyCards as $card):
+                    $mStats = $card['stats'];
+                    $mLabel = $card['label'];
+                    $bStyle = $card['borderStyle'];
+                ?>
                 <div class="col-md-6">
-                    <div class="google-card h-100">
-                        <div class="google-card-header">
-                            <span class="material-symbols-outlined text-primary">calendar_month</span>
-                            Monthly Overview (<?php echo $lastMonthLabel; ?>)
+                    <div class="google-card h-100" style="<?= $card['cardStyle'] ?>">
+                        <div class="google-card-header" style="<?= $card['headerStyle'] ?>">
+                            <span class="material-symbols-outlined <?= $card['iconStyle'] ?>" <?= isset($card['iconColor']) ? 'style="color: ' . $card['iconColor'] . ';"' : '' ?>>calendar_month</span>
+                            Monthly Overview (<?= $mLabel ?>)
                         </div>
                         <table class="table-google mt-2">
                             <tbody>
+                                <!-- SECTION 1: INVOICED SALES -->
                                 <tr>
-                                    <td style="padding-left: 0;">Monthly Sales Count</td>
-                                    <td class="text-end" style="padding-right: 0;"><span
-                                            class="badge rounded-pill bg-light text-dark border"><?php echo $lastMonthStats['count']; ?></span>
+                                    <td colspan="2" style="padding: 8px 0 4px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #5f6368; border-bottom: 1px solid #dadce0;">
+                                        Invoiced Sales (<?= $mLabel ?>)
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding-left: 0;">Monthly Revenue</td>
-                                    <td class="text-end fw-medium" style="padding-right: 0; color: #202124;">
-                                        ₵<?php echo format_large_number($lastMonthStats['total']); ?></td>
-                                </tr>
-                                <tr>
-                                    <td style="padding-left: 0;">
-                                        Monthly Cash Collected (Net)
-                                        <div class="text-muted" style="font-size: 11px;">Actual payments received in <?php echo $lastMonthLabel; ?>, net of refunds</div>
+                                    <td style="padding: 10px 0; <?= $bStyle ?>">Monthly Sales Count</td>
+                                    <td class="text-end" style="padding: 10px 0; <?= $bStyle ?>">
+                                        <span class="badge rounded-pill <?= $card['badgeClass'] ?> text-dark border"><?= number_format((int)$mStats['count']) ?></span>
                                     </td>
-                                    <td class="text-end fw-medium text-success" style="padding-right: 0;">
-                                        ₵<?php echo format_large_number($lastMonthStats['collected']); ?></td>
                                 </tr>
                                 <tr>
-                                    <td style="padding-left: 0;">
+                                    <td style="padding: 10px 0; <?= $bStyle ?>">Monthly Revenue (Invoiced)</td>
+                                    <td class="text-end fw-medium" style="padding: 10px 0; color: #202124; <?= $bStyle ?>">
+                                        ₵<?= number_format((float)$mStats['total'], 2) ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px 0; <?= $bStyle ?>">
                                         Monthly Balance Pending
-                                        <div class="text-muted" style="font-size: 11px;">Unpaid balance on <?php echo $lastMonthLabel; ?> invoices</div>
+                                        <div class="text-muted" style="font-size: 11px;">Unpaid balance remaining on <?= $mLabel ?> invoices</div>
                                     </td>
-                                    <td class="text-end fw-medium text-danger" style="padding-right: 0;">
-                                        ₵<?php echo format_large_number($lastMonthStats['balance_pending']); ?>
-                                    </td>
-                                </tr>
-                                <?php if ($isAdmin): ?>
-                                <tr>
-                                    <td style="padding-left: 0; color: #174ea6;">Profit from Cash Collected</td>
-                                    <td class="text-end fw-bold" style="padding-right: 0; color: #174ea6;">
-                                        ₵<?php echo format_large_number($lastMonthStats['profit']); ?>
+                                    <td class="text-end fw-medium text-danger" style="padding: 10px 0; <?= $bStyle ?>">
+                                        ₵<?= number_format((float)$mStats['balance_pending'], 2) ?>
                                     </td>
                                 </tr>
-                                <?php endif; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
 
-                <div class="col-md-6">
-                    <div class="google-card h-100" style="background-color: #f8fafd; border: 1px solid #d2e3fc;">
-                        <div class="google-card-header" style="color: #174ea6;">
-                            <span class="material-symbols-outlined" style="color: #1967d2;">calendar_month</span>
-                            Monthly Overview (<?php echo $thisMonthLabel; ?>)
-                        </div>
-                        <table class="table-google mt-2">
-                            <tbody>
+                                <!-- SECTION 2: CASH COLLECTED -->
                                 <tr>
-                                    <td style="padding-left: 0; border-color: #e8f0fe;">Monthly Sales Count</td>
-                                    <td class="text-end" style="padding-right: 0; border-color: #e8f0fe;"><span
-                                            class="badge rounded-pill bg-white text-dark border"><?php echo $thisMonthStats['count']; ?></span>
+                                    <td colspan="2" style="padding: 16px 0 4px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #137333; border-bottom: 1px solid #ceead6;">
+                                        Cash Collected in <?= $mLabel ?>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding-left: 0; border-color: #e8f0fe;">Monthly Revenue</td>
-                                    <td class="text-end fw-medium" style="padding-right: 0; color: #202124; border-color: #e8f0fe;">
-                                        ₵<?php echo format_large_number($thisMonthStats['total']); ?></td>
+                                    <td style="padding: 10px 0; <?= $bStyle ?>">
+                                        Cash from New Sales (Net)
+                                        <div class="text-muted" style="font-size: 11px;">Payments for <?= $mLabel ?> sales, net of refunds</div>
+                                    </td>
+                                    <td class="text-end" style="padding: 10px 0; color: #202124; <?= $bStyle ?>">
+                                        ₵<?= number_format((float)$mStats['new_sales_cash'], 2) ?>
+                                    </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding-left: 0; border-color: #e8f0fe;">
-                                        Monthly Cash Collected (Net)
-                                        <div class="text-muted" style="font-size: 11px;">Actual payments received in <?php echo $thisMonthLabel; ?>, net of refunds</div>
+                                    <td style="padding: 10px 0; <?= $bStyle ?>">
+                                        Debt Recovered (Past Months)
+                                        <div class="text-muted" style="font-size: 11px;">Payments received in <?= $mLabel ?> for earlier debts</div>
                                     </td>
-                                    <td class="text-end fw-medium text-success" style="padding-right: 0; border-color: #e8f0fe;">
-                                        ₵<?php echo format_large_number($thisMonthStats['collected']); ?></td>
+                                    <td class="text-end text-success" style="padding: 10px 0; <?= $bStyle ?>">
+                                        + ₵<?= number_format((float)$mStats['debt_recovered'], 2) ?>
+                                    </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding-left: 0; border-color: #e8f0fe;">
-                                        Monthly Balance Pending
-                                        <div class="text-muted" style="font-size: 11px;">Unpaid balance on <?php echo $thisMonthLabel; ?> invoices</div>
+                                    <td class="fw-semibold" style="padding: 10px 0; color: #137333; <?= $bStyle ?>">
+                                        Total Net Cash Collected
                                     </td>
-                                    <td class="text-end fw-medium text-danger" style="padding-right: 0; border-color: #e8f0fe;">
-                                        ₵<?php echo format_large_number($thisMonthStats['balance_pending']); ?>
+                                    <td class="text-end fw-bold text-success" style="padding: 10px 0; <?= $bStyle ?>">
+                                        ₵<?= number_format((float)$mStats['collected'], 2) ?>
                                     </td>
                                 </tr>
+
                                 <?php if ($isAdmin): ?>
+                                <!-- SECTION 3: PROFIT & EXPENDITURE -->
                                 <tr>
-                                    <td style="padding-left: 0; color: #174ea6; border-color: transparent;">Profit from Cash Collected</td>
-                                    <td class="text-end fw-bold" style="padding-right: 0; color: #174ea6; border-color: transparent;">
-                                        ₵<?php echo format_large_number($thisMonthStats['profit']); ?>
+                                    <td colspan="2" style="padding: 16px 0 4px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #174ea6; border-bottom: 1px solid #d2e3fc;">
+                                        Profit &amp; Expenditure (<?= $mLabel ?>)
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px 0; <?= $bStyle ?>">Profit from New Sales Cash</td>
+                                    <td class="text-end" style="padding: 10px 0; color: #202124; <?= $bStyle ?>">
+                                        ₵<?= number_format((float)$mStats['profit_new_sales'], 2) ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px 0; <?= $bStyle ?>">Profit from Debt Recovered</td>
+                                    <td class="text-end" style="padding: 10px 0; color: #1967d2; <?= $bStyle ?>">
+                                        + ₵<?= number_format((float)$mStats['profit_debt_recovered'], 2) ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold" style="padding: 10px 0; color: #174ea6; <?= $bStyle ?>">
+                                        Realized Gross Profit (from Cash)
+                                    </td>
+                                    <td class="text-end fw-bold" style="padding: 10px 0; color: #174ea6; <?= $bStyle ?>">
+                                        ₵<?= number_format((float)$mStats['profit'], 2) ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px 0; <?= $bStyle ?>">Monthly Expenditure</td>
+                                    <td class="text-end fw-medium text-danger" style="padding: 10px 0; <?= $bStyle ?>">
+                                        - ₵<?= number_format((float)$mStats['expenditure'], 2) ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold" style="padding: 12px 0 4px 0; color: #1f1f1f; border-color: transparent;">
+                                        Realized Net Profit
+                                        <div class="text-muted fw-normal" style="font-size: 11px;">Realized Gross Profit - Expenditure</div>
+                                    </td>
+                                    <td class="text-end fw-bold <?= $mStats['net_profit'] >= 0 ? 'text-success' : 'text-danger' ?>" style="padding: 12px 0 4px 0; font-size: 16px; border-color: transparent;">
+                                        ₵<?= number_format((float)$mStats['net_profit'], 2) ?>
                                     </td>
                                 </tr>
                                 <?php endif; ?>
@@ -471,6 +517,7 @@ $isAdmin = ($_SESSION['role'] === 'admin');
                         </table>
                     </div>
                 </div>
+                <?php endforeach; ?>
             </div>
             <?php endif; ?>
 
