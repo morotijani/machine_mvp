@@ -171,9 +171,25 @@ ob_start();
                     <span class="material-symbols-outlined google-icon" style="margin-top: 2px;">image</span>
                     <div class="google-content">
                         <label class="google-label">Item Image (Optional)</label>
-                        <input type="file" name="image" class="google-input" accept="image/*" onchange="previewImage(this)" style="padding-top: 8px; padding-bottom: 8px;">
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 px-3 py-2" style="border-radius: 20px; font-weight: 500;" onclick="document.getElementById('imageCameraInput').click()">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">photo_camera</span>
+                                Take Photo
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 px-3 py-2" style="border-radius: 20px; font-weight: 500;" onclick="document.getElementById('imageGalleryInput').click()">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">photo_library</span>
+                                Choose from Gallery
+                            </button>
+                            <button type="button" id="clearImageBtn" class="btn btn-sm btn-outline-danger d-none align-items-center gap-1 px-3 py-2" style="border-radius: 20px; font-weight: 500;" onclick="clearSelectedImage()">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                                Clear
+                            </button>
+                        </div>
+                        <input type="file" id="imageCameraInput" class="d-none" accept="image/*" capture="environment" onchange="handleImageSelection(this, 'imageGalleryInput')">
+                        <input type="file" id="imageGalleryInput" name="image" class="d-none" accept="image/*" onchange="handleImageSelection(this, 'imageCameraInput')">
+                        <div id="selectedImageName" class="text-muted small mt-2" style="display: none;"></div>
                         <div class="mt-2">
-                            <img id="imagePreview" src="#" alt="Preview" style="max-width: 200px; max-height: 200px; display: none; border-radius: 12px;">
+                            <img id="imagePreview" src="#" alt="Preview" style="max-width: 220px; max-height: 220px; display: none; border-radius: 12px; border: 1px solid #e3e3e3; object-fit: cover;">
                         </div>
                     </div>
                 </div>
@@ -185,16 +201,48 @@ ob_start();
         </form>
 
         <script>
-        function previewImage(input) {
-            if (input.files && input.files[0]) {
+        function handleImageSelection(activeInput, otherInputId) {
+            if (activeInput.files && activeInput.files[0]) {
+                var otherInput = document.getElementById(otherInputId);
+                if (otherInput) {
+                    otherInput.removeAttribute('name');
+                    otherInput.value = '';
+                }
+                activeInput.setAttribute('name', 'image');
+
+                var file = activeInput.files[0];
+                var nameEl = document.getElementById('selectedImageName');
+                if (nameEl) {
+                    nameEl.textContent = 'Selected: ' + file.name;
+                    nameEl.style.display = 'block';
+                }
+                var clearBtn = document.getElementById('clearImageBtn');
+                if (clearBtn) {
+                    clearBtn.classList.remove('d-none');
+                    clearBtn.classList.add('d-inline-flex');
+                }
+
                 var reader = new FileReader();
                 reader.onload = function(e) {
                     var img = document.getElementById('imagePreview');
                     img.src = e.target.result;
                     img.style.display = 'block';
-                }
-                reader.readAsDataURL(input.files[0]);
+                };
+                reader.readAsDataURL(file);
             }
+        }
+
+        function clearSelectedImage() {
+            var cam = document.getElementById('imageCameraInput');
+            var gal = document.getElementById('imageGalleryInput');
+            if (cam) { cam.value = ''; cam.removeAttribute('name'); }
+            if (gal) { gal.value = ''; gal.setAttribute('name', 'image'); }
+            var img = document.getElementById('imagePreview');
+            if (img) { img.src = '#'; img.style.display = 'none'; }
+            var nameEl = document.getElementById('selectedImageName');
+            if (nameEl) { nameEl.textContent = ''; nameEl.style.display = 'none'; }
+            var clearBtn = document.getElementById('clearImageBtn');
+            if (clearBtn) { clearBtn.classList.add('d-none'); clearBtn.classList.remove('d-inline-flex'); }
         }
         </script>
     </div>

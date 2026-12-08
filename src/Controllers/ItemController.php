@@ -80,12 +80,20 @@ class ItemController
                     if (!is_dir($uploadDir))
                         mkdir($uploadDir, 0777, true);
 
-                    $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+                    $allowedMimeTypes = [
+                        'image/jpeg' => 'jpg',
+                        'image/png' => 'png',
+                        'image/gif' => 'gif',
+                        'image/webp' => 'webp'
+                    ];
                     $finfo = new \finfo(FILEINFO_MIME_TYPE);
                     $mimeType = $finfo->file($_FILES['image']['tmp_name']);
 
-                    if (in_array($mimeType, $allowedMimeTypes)) {
-                        $extension = pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION);
+                    if (isset($allowedMimeTypes[$mimeType])) {
+                        $extension = strtolower(pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION));
+                        if (empty($extension)) {
+                            $extension = $allowedMimeTypes[$mimeType];
+                        }
                         $filename = uniqid('item_') . '.' . $extension;
                         if (move_uploaded_file($_FILES['image']['tmp_name'], $uploadDir . $filename)) {
                             $data['image_path'] = 'uploads/items/' . $filename;

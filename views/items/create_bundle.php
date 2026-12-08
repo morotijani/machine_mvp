@@ -73,8 +73,60 @@ ob_start();
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Image</label>
-                        <input type="file" name="image" class="form-control" accept="image/*">
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1" onclick="document.getElementById('bundleCameraInput').click()">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">photo_camera</span>
+                                Take Photo
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" onclick="document.getElementById('bundleGalleryInput').click()">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">photo_library</span>
+                                Choose from Gallery
+                            </button>
+                            <button type="button" id="clearBundleImageBtn" class="btn btn-sm btn-outline-danger d-none align-items-center gap-1" onclick="clearBundleImage()">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                                Clear
+                            </button>
+                        </div>
+                        <input type="file" id="bundleCameraInput" class="d-none" accept="image/*" capture="environment" onchange="handleBundleImageSelection(this, 'bundleGalleryInput')">
+                        <input type="file" id="bundleGalleryInput" name="image" class="d-none" accept="image/*" onchange="handleBundleImageSelection(this, 'bundleCameraInput')">
+                        <div id="bundleImageName" class="text-muted small mt-1" style="display: none;"></div>
+                        <div class="mt-2">
+                            <img id="bundleImagePreview" src="#" alt="Preview" class="img-thumbnail" style="max-height: 140px; display: none;">
+                        </div>
                     </div>
+                    <script>
+                    function handleBundleImageSelection(activeInput, otherId) {
+                        if (activeInput.files && activeInput.files[0]) {
+                            var other = document.getElementById(otherId);
+                            if (other) { other.removeAttribute('name'); other.value = ''; }
+                            activeInput.setAttribute('name', 'image');
+                            var file = activeInput.files[0];
+                            var nameEl = document.getElementById('bundleImageName');
+                            if (nameEl) { nameEl.textContent = 'Selected: ' + file.name; nameEl.style.display = 'block'; }
+                            var clearBtn = document.getElementById('clearBundleImageBtn');
+                            if (clearBtn) { clearBtn.classList.remove('d-none'); clearBtn.classList.add('d-inline-flex'); }
+                            var reader = new FileReader();
+                            reader.onload = function(e) {
+                                var img = document.getElementById('bundleImagePreview');
+                                img.src = e.target.result;
+                                img.style.display = 'block';
+                            };
+                            reader.readAsDataURL(file);
+                        }
+                    }
+                    function clearBundleImage() {
+                        var cam = document.getElementById('bundleCameraInput');
+                        var gal = document.getElementById('bundleGalleryInput');
+                        if (cam) { cam.value = ''; cam.removeAttribute('name'); }
+                        if (gal) { gal.value = ''; gal.setAttribute('name', 'image'); }
+                        var img = document.getElementById('bundleImagePreview');
+                        if (img) { img.src = '#'; img.style.display = 'none'; }
+                        var nameEl = document.getElementById('bundleImageName');
+                        if (nameEl) { nameEl.textContent = ''; nameEl.style.display = 'none'; }
+                        var clearBtn = document.getElementById('clearBundleImageBtn');
+                        if (clearBtn) { clearBtn.classList.add('d-none'); clearBtn.classList.remove('d-inline-flex'); }
+                    }
+                    </script>
                 </div>
             </div>
         </div>

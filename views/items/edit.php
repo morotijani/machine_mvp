@@ -185,13 +185,29 @@ ob_start();
                     <span class="material-symbols-outlined google-icon" style="margin-top: 2px;">image</span>
                     <div class="google-content">
                         <label class="google-label">Item Image</label>
-                        <input type="file" name="image" class="google-input" accept="image/*" onchange="previewImage(this)" style="padding-top: 8px; padding-bottom: 8px;">
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 px-3 py-2" style="border-radius: 20px; font-weight: 500;" onclick="document.getElementById('imageCameraInput').click()">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">photo_camera</span>
+                                Take Photo
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 px-3 py-2" style="border-radius: 20px; font-weight: 500;" onclick="document.getElementById('imageGalleryInput').click()">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">photo_library</span>
+                                Choose from Gallery
+                            </button>
+                            <button type="button" id="clearImageBtn" class="btn btn-sm btn-outline-danger d-none align-items-center gap-1 px-3 py-2" style="border-radius: 20px; font-weight: 500;" onclick="clearSelectedImage()">
+                                <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                                Clear New
+                            </button>
+                        </div>
+                        <input type="file" id="imageCameraInput" class="d-none" accept="image/*" capture="environment" onchange="handleImageSelection(this, 'imageGalleryInput')">
+                        <input type="file" id="imageGalleryInput" name="image" class="d-none" accept="image/*" onchange="handleImageSelection(this, 'imageCameraInput')">
+                        <div id="selectedImageName" class="text-muted small mt-2" style="display: none;"></div>
                         <div class="mt-2 text-center" style="min-height: 100px;">
                             <?php if (!empty($item['image_path'])): ?>
-                                <img id="imagePreview" src="<?= BASE_URL ?>/<?= $item['image_path'] ?>" alt="Preview" style="max-width: 200px; max-height: 200px; border-radius: 12px; margin-top: 12px;">
+                                <img id="imagePreview" src="<?= BASE_URL ?>/<?= $item['image_path'] ?>" data-original-src="<?= BASE_URL ?>/<?= $item['image_path'] ?>" alt="Preview" style="max-width: 220px; max-height: 220px; border-radius: 12px; margin-top: 12px; border: 1px solid #e3e3e3; object-fit: cover;">
                                 <span id="noImageText" class="text-muted small" style="display: none;">No image uploaded</span>
                             <?php else: ?>
-                                <img id="imagePreview" src="#" alt="Preview" style="max-width: 200px; max-height: 200px; display: none; border-radius: 12px; margin-top: 12px;">
+                                <img id="imagePreview" src="#" data-original-src="" alt="Preview" style="max-width: 220px; max-height: 220px; display: none; border-radius: 12px; margin-top: 12px; border: 1px solid #e3e3e3; object-fit: cover;">
                                 <span id="noImageText" class="text-muted small">No image uploaded</span>
                             <?php endif; ?>
                         </div>
@@ -206,18 +222,62 @@ ob_start();
         </form>
 
         <script>
-        function previewImage(input) {
-            if (input.files && input.files[0]) {
+        function handleImageSelection(activeInput, otherInputId) {
+            if (activeInput.files && activeInput.files[0]) {
+                var otherInput = document.getElementById(otherInputId);
+                if (otherInput) {
+                    otherInput.removeAttribute('name');
+                    otherInput.value = '';
+                }
+                activeInput.setAttribute('name', 'image');
+
+                var file = activeInput.files[0];
+                var nameEl = document.getElementById('selectedImageName');
+                if (nameEl) {
+                    nameEl.textContent = 'New image ready: ' + file.name;
+                    nameEl.style.display = 'block';
+                }
+                var clearBtn = document.getElementById('clearImageBtn');
+                if (clearBtn) {
+                    clearBtn.classList.remove('d-none');
+                    clearBtn.classList.add('d-inline-flex');
+                }
+
                 var reader = new FileReader();
                 reader.onload = function(e) {
                     var img = document.getElementById('imagePreview');
                     img.src = e.target.result;
-                    img.style.display = 'block';
+                    img.style.display = 'inline-block';
                     var noText = document.getElementById('noImageText');
-                    if(noText) noText.style.display = 'none';
-                }
-                reader.readAsDataURL(input.files[0]);
+                    if (noText) noText.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
             }
+        }
+
+        function clearSelectedImage() {
+            var cam = document.getElementById('imageCameraInput');
+            var gal = document.getElementById('imageGalleryInput');
+            if (cam) { cam.value = ''; cam.removeAttribute('name'); }
+            if (gal) { gal.value = ''; gal.setAttribute('name', 'image'); }
+
+            var img = document.getElementById('imagePreview');
+            var noText = document.getElementById('noImageText');
+            var origSrc = img ? img.getAttribute('data-original-src') : '';
+            if (origSrc) {
+                img.src = origSrc;
+                img.style.display = 'inline-block';
+                if (noText) noText.style.display = 'none';
+            } else if (img) {
+                img.src = '#';
+                img.style.display = 'none';
+                if (noText) noText.style.display = 'inline';
+            }
+
+            var nameEl = document.getElementById('selectedImageName');
+            if (nameEl) { nameEl.textContent = ''; nameEl.style.display = 'none'; }
+            var clearBtn = document.getElementById('clearImageBtn');
+            if (clearBtn) { clearBtn.classList.add('d-none'); clearBtn.classList.remove('d-inline-flex'); }
         }
         </script>
     </div>
