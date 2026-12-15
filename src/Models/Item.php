@@ -260,6 +260,45 @@ class Item {
         return $stmt->fetchAll();
     }
 
+    /**
+     * Fetch all active bundles mapped to their active components (sorted A-Z).
+     */
+    public function getAllBundleComponentsMap() {
+        $map = [];
+        try {
+            $stmt = $this->pdo->query("
+                SELECT
+                    ib.parent_item_id,
+                    ib.child_item_id AS id,
+                    SUM(ib.quantity) AS bundle_qty,
+                    c.name,
+                    c.sku,
+                    c.price,
+                    c.quantity AS stock
+                FROM item_bundles ib
+                JOIN items p ON ib.parent_item_id = p.id
+                JOIN items c ON ib.child_item_id = c.id
+                WHERE p.is_deleted = 0 AND c.is_deleted = 0
+                GROUP BY ib.parent_item_id, ib.child_item_id, c.name, c.sku, c.price, c.quantity
+                ORDER BY TRIM(c.name) ASC
+            ");
+            foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+                $pid = (int)$row['parent_item_id'];
+                $map[$pid][] = [
+                    'id' => (int)$row['id'],
+                    'name' => $row['name'],
+                    'sku' => $row['sku'],
+                    'price' => (float)$row['price'],
+                    'stock' => (int)$row['stock'],
+                    'bundle_qty' => (int)$row['bundle_qty']
+                ];
+            }
+        } catch (\Exception $e) {
+            return [];
+        }
+        return $map;
+    }
+
     public function disassembleBundle($bundleId, $quantityToUngroup) {
         try {
             $this->pdo->beginTransaction();

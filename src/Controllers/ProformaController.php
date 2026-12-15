@@ -26,6 +26,7 @@ class ProformaController {
         
         $items = $itemModel->getAll();
         $customers = $customerModel->getAll();
+        $bundleComponentsMap = $itemModel->getAllBundleComponentsMap();
 
         require __DIR__ . '/../../views/proforma/create.php';
     }
